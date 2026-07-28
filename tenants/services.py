@@ -36,4 +36,7 @@ def create_tenant(*, name: str, slug: str, admin: User) -> Tenant:
         from audit.services import log as audit_log
 
         audit_log(tenant=t, actor=admin, event="tenant.created", payload={"slug": slug})
+        from integrations.platform_services import initialize_toggles_for_tenant
+
+        initialize_toggles_for_tenant(t)
     return t

@@ -23,6 +23,7 @@ TENANT_SCOPED_TABLES = [
     "followups_successfulfollowup",
     "dataentry_dataentryrecord",
     "ai_audit_llmcall",
+    "integrations_platformtoggle",
 ]
 
 

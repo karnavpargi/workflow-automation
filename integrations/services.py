@@ -1,6 +1,6 @@
 """Factory for tenant-scoped adapters."""
 
-from integrations.base import EmailAdapter  # noqa: F401
+from integrations.base import EmailAdapter, IntegrationUnavailable  # noqa: F401
 from integrations.email.django_smtp import DjangoSmtpEmailAdapter
 from integrations.models import IntegrationConfig
 
@@ -21,8 +21,26 @@ def get_adapter(tenant, kind: str, *, vendor: str = "minio") -> object:
         Adapter implementing the corresponding abstract interface.
 
     Raises:
+        IntegrationUnavailable: if the platform kind is not configured or
+            is disabled for the tenant.
         AdapterNotConfigured: if no active config exists or vendor unknown.
     """
+    # Pre-check: fail fast if platform is unconfigured or disabled.
+    is_active = (
+        IntegrationConfig.objects.filter(tenant=tenant, kind=kind)
+        .values_list("is_active", flat=True)
+        .first()
+    )
+
+    if is_active is None:
+        raise IntegrationUnavailable(
+            f"Platform kind '{kind}' is not configured for this tenant"
+        )
+    if not is_active:
+        raise IntegrationUnavailable(
+            f"Platform kind '{kind}' is disabled for this tenant"
+        )
+
     try:
         cfg = IntegrationConfig.objects.get(tenant=tenant, kind=kind, is_active=True)
     except IntegrationConfig.DoesNotExist as exc:
